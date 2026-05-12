@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel AI - Final Fix</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #107C41;
+            --primary-hover: #0c5e31;
+            --bg-color: #f3f2f1;
+            --surface-color: #ffffff;
+            --text-primary: #323130;
+            --text-secondary: #605e5c;
+            --border-color: #e1dfdd;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- HEADER FIXED --- */
+        header {
+            background-color: var(--surface-color);
+            padding: 0 20px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            position: relative;
+            z-index: 9999; /* Sangat Tinggi */
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+            z-index: 10000;
+            pointer-events: auto; /* Paksa bisa diklik */
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            z-index: 10000;
+        }
+
+        .header-actions button {
+            background: none;
+            border: 1px solid var(--border-color);
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            position: relative; /* Penting untuk Z-Index bekerja */
+            z-index: 10001; /* Paling tinggi di header */
+        }
+
+        .header-actions button:hover {
+            background-color: #f3f2f1;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color) !important;
+            color: white !important;
+            border: none !important;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover) !important;
+        }
+
+        /* --- LAYOUT --- */
+        main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        aside {
+            width: 280px;
+            background-color: var(--surface-color);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar-section { margin-bottom: 30px; }
+        .section-title {
+            font-size: 0.85rem; text-transform: uppercase; color: var(--text-secondary);
+            margin-bottom: 10px; font-weight: 700;
+        }
+
+        .history-item {
+            padding: 10px; border-radius: 6px; cursor: pointer; margin-bottom: 8px;
+            font-size: 0.9rem; color: var(--text-primary); background: transparent;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .history-item:hover { background-color: var(--bg-color); }
+
+        .api-status {
+            font-size: 0.85rem; padding: 10px; border-radius: 4px;
+            background-color: #fff4ce; border: 1px solid #fce100;
+            color: #797775; display: flex; align-items: center; gap: 8px;
+        }
+        .api-status.valid { background-color: #dff6dd; border-color: #107C41; color: #107C41; }
+
+        /* --- CHAT --- */
+        .chat-container { flex: 1; display: flex; flex-direction: column; background: white; position: relative; }
+        .chat-output {
+            flex: 1; padding: 40px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 20px;
+        }
+        .message { display: flex; gap: 15px; max-width: 800px; line-height: 1.6; }
+        .message.user { align-self: flex-end; flex-direction: row-reverse; }
+        .avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; color: white; flex-shrink: 0;
+        }
+        .avatar.ai { background-color: var(--primary-color); }
+        .avatar.user { background-color: var(--text-secondary); }
+        .bubble {
+            padding: 15px 20px; border-radius: 12px; position: relative;
+            font-size: 0.95rem; box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .message.ai .bubble { background-color: var(--bg-color); border-top-left-radius: 2px; }
+        .message.user .bubble { background-color: var(--primary-color); color: white; border-top-right-radius: 2px; }
+
+        pre {
+            background-color: #2d2d2d; color: #ccc; padding: 15px;
+            border-radius: 6px; overflow-x: auto; margin: 10px 0;
+            font-family: 'Consolas', monospace; position: relative;
+        }
+        .copy-btn {
+            position: absolute; top: 5px; right: 5px; background: rgba(255,255,255,0.1);
+            border: none; color: white; padding: 4px 8px; font-size: 0.75rem;
+            border-radius: 4px; cursor: pointer;
+        }
+
+        .input-area { padding: 20px; border-top: 1px solid var(--border-color); background: white; }
+        .input-wrapper {
+            position: relative; max-width: 800px; margin: 0 auto;
+            border: 1px solid var(--border-color); border-radius: 8px;
+        }
+        .input-wrapper:focus-within {
+            border-color: var(--primary-color); box-shadow: 0 0 0 2px rgba(16, 124, 65, 0.2);
+        }
+        textarea {
+            width: 100%; padding: 15px 50px 15px 15px; border: none; border-radius: 8px;
+            resize: none; height: 60px; font-size: 1rem; outline: none; background: transparent;
+        }
+        .send-btn {
+            position: absolute; right: 10px; bottom: 10px;
+            background-color: var(--primary-color); color: white; border: none;
+            border-radius: 6px; width: 36px; height: 36px;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+
+        /* --- MODAL (SIMPLE & ROBUST) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none; /* Default Hidden - Tidak memblokir klik */
+            z-index: 100000; /* Sangat di atas semua */
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal {
+            background: white; padding: 30px; border-radius: 8px;
+            width: 100%; max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px; border: 1px solid var(--border-color);
+            border-radius: 4px; font-size: 0.95rem;
+        }
+        .helper-text { font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+        .suggestions { display: flex; gap: 10px; justify-content: center; margin-top: 15px; flex-wrap: wrap; }
+        .chip {
+            background-color: var(--bg-color); border: 1px solid var(--border-color);
+            padding: 6px 12px; border-radius: 20px; font-size: 0.85rem;
+            cursor: pointer; color: var(--text-secondary);
+        }
+        .chip:hover { background-color: #e6f7ec; color: var(--primary-color); }
+
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo-area">
+            <span class="material-icons-round">table_view</span>
+            Excel AI Helper
+        </div>
+        <div class="header-actions">
+            <button onclick="clearHistory()">
+                <span class="material-icons-round">delete_outline</span> Hapus
+            </button>
+            <!-- Tombol Pengaturan dengan Inline Style Z-Index Extra -->
+            <button class="btn-primary" onclick="openSettings()" style="z-index: 999999 !important;">
+                <span class="material-icons-round">settings</span> Pengaturan
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <aside>
+            <div class="sidebar-section">
+                <div class="section-title">Status Koneksi</div>
+                <div id="apiStatus" class="api-status">
+                    <span class="material-icons-round" style="font-size: 16px;">error</span>
+                    Belum dikonfigurasi
+                </div>
+            </div>
+            <div class="sidebar-section">
+                <div class="section-title">Riwayat</div>
+                <div id="historyList">
+                    <div class="history-item" style="color: #999; font-style: italic; font-size: 0.8rem;">Belum ada percakapan</div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="chat-container">
+            <div class="chat-output" id="chatOutput">
+                <div class="message ai">
+                    <div class="avatar ai"><span class="material-icons-round">smart_toy</span></div>
+                    <div class="bubble">
+                        Halo! Jika tombol Pengaturan tidak berfungsi, coba simpan file ini dengan nama baru (contoh: <code>excel-fix.html</code>).
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="suggestions" id="suggestions">
+                    <div class="chip" onclick="setInput('Rumus VLOOKUP')">VLOOKUP</div>
+                    <div class="chip" onclick="setInput('VBA Hapus Baris Kosong')">VBA</div>
+                </div>
+                <div style="height: 15px;"></div>
+                <div class="input-wrapper">
+                    <textarea id="userInput" placeholder="Tanya sesuatu..." onkeydown="handleEnter(event)"></textarea>
+                    <button id="sendBtn" class="send-btn" onclick="sendMessage()">
+                        <span class="material-icons-round">send</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Settings -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <h2>Pengaturan API</h2>
+            
+            <div class="form-group">
+                <label>API Endpoint (Opsional)</label>
+                <input type="text" id="endpointInput" placeholder="https://api.openai.com/v1/chat/completions">
+            </div>
+
+            <div class="form-group">
+                <label>API Key</label>
+                <input type="password" id="apiKeyInput" placeholder="sk-...">
+            </div>
+
+            <div class="form-group">
+                <label>Model</label>
+                <select id="modelSelect">
+                    <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+                    <option value="gpt-4">GPT-4</option>
+                    <option value="llama3">Llama 3</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+                <button onclick="closeSettings()" style="padding: 8px 16px; cursor: pointer; border: 1px solid #ddd;">Batal</button>
+                <button onclick="saveSettings()" style="padding: 8px 16px; cursor: pointer; background: var(--primary-color); color: white; border: none;">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State ---
+        const DEFAULT_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
+        let apiKey = localStorage.getItem('excel_ai_key') || '';
+        let customEndpoint = localStorage.getItem('excel_ai_endpoint') || '';
+        let selectedModel = localStorage.getItem('excel_ai_model') || 'gpt-3.5-turbo';
+
+        // --- Elements ---
+        const settingsModal = document.getElementById('settingsModal');
+        const chatOutput = document.getElementById('chatOutput');
+        const userInput = document.getElementById('userInput');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const endpointInput = document.getElementById('endpointInput');
+        const modelSelect = document.getElementById('modelSelect');
+        const apiStatus = document.getElementById('apiStatus');
+        const historyList = document.getElementById('historyList');
+
+        // --- Init ---
+        document.addEventListener('DOMContentLoaded', () => {
+            updateApiStatus();
+            apiKeyInput.value = apiKey;
+            endpointInput.value = customEndpoint;
+            modelSelect.value = selectedModel;
+            userInput.focus();
+        });
+
+        // --- Settings Logic (Direct Manipulation) ---
+        
+        function openSettings() {
+            // Debug: Pastikan fungsi terpanggil
+            console.log("Membuka pengaturan...");
+            
+            if (settingsModal) {
+                // Ubah style langsung, bukan class. Lebih aman.
+                settingsModal.style.display = 'flex';
+                
+                // Isi data
+                apiKeyInput.value = apiKey;
+                endpointInput.value = customEndpoint;
+                modelSelect.value = selectedModel;
+            } else {
+                alert("Error: Elemen modal tidak ditemukan!");
+            }
+        }
+
+        function closeSettings() {
+            if (settingsModal) {
+                settingsModal.style.display = 'none';
+            }
+        }
+
+        function saveSettings() {
+            apiKey = apiKeyInput.value.trim();
+            customEndpoint = endpointInput.value.trim();
+            selectedModel = modelSelect.value;
+            
+            localStorage.setItem('excel_ai_key', apiKey);
+            localStorage.setItem('excel_ai_endpoint', customEndpoint);
+            localStorage.setItem('excel_ai_model', selectedModel);
+            
+            updateApiStatus();
+            closeSettings();
+            alert("Pengaturan Tersimpan!");
+        }
+
+        // --- Chat Logic ---
+
+        function updateApiStatus() {
+            const activeEndpoint = customEndpoint || DEFAULT_ENDPOINT;
+            if (apiKey || customEndpoint) {
+                apiStatus.className = 'api-status valid';
+                apiStatus.innerHTML = `<span class="material-icons-round">check_circle</span> Siap (${selectedModel})`;
+            } else {
+                apiStatus.className = 'api-status';
+                apiStatus.innerHTML = `<span class="material-icons-round">error</span> Belum dikonfigurasi`;
+            }
+        }
+
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+            if (!apiKey && !customEndpoint) {
+                openSettings();
+                return;
+            }
+
+            userInput.value = '';
+            addMessage('user', text);
+            addHistory(text);
+            
+            // Loading
+            const loadingId = 'loading-' + Date.now();
+            addLoading(loadingId);
+
+            const targetUrl = customEndpoint ? customEndpoint : DEFAULT_ENDPOINT;
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+
+                const response = await fetch(targetUrl, {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({
+                        model: selectedModel,
+                        messages: [
+                            { role: "system", content: "Anda adalah ahli Excel." },
+                            { role: "user", content: text }
+                        ],
+                        temperature: 0.7
+                    })
+                });
+
+                const data = await response.json();
+                
+                // Hapus loading
+                const loader = document.getElementById(loadingId);
+                if(loader) loader.remove();
+
+                if (data.error) {
+                    addMessage('ai', `Error: ${data.error.message}`);
+                } else {
+                    addMessage('ai', data.choices[0].message.content);
+                }
+
+            } catch (error) {
+                const loader = document.getElementById(loadingId);
+                if(loader) loader.remove();
+                addMessage('ai', `Gagal koneksi: ${error.message}`);
+            }
+        }
+
+        function addMessage(role, text) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role}`;
+            const avatar = document.createElement('div');
+            avatar.className = `avatar ${role}`;
+            avatar.innerHTML = role === 'ai' ? '<span class="material-icons-round">smart_toy</span>' : '<span class="material-icons-round">person</span>';
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            
+            if (role === 'ai') {
+                // Simple markdown
+                let html = text.replace(/```([\s\S]*?)```/g, '<pre><div class="copy-btn" onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Salin</div><code>$1</code></pre>');
+                html = html.replace(/`([^`]+)`/g, '<code style="background:#ddd;padding:2px;border-radius:3px">$1</code>');
+                html = html.replace(/\n/g, '<br>');
+                bubble.innerHTML = html;
+            } else {
+                bubble.textContent = text;
+            }
+
+            msgDiv.appendChild(avatar);
+            msgDiv.appendChild(bubble);
+            chatOutput.appendChild(msgDiv);
+            chatOutput.scrollTop = chatOutput.scrollHeight;
+        }
+
+        function addLoading(id) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ai`;
+            msgDiv.id = id;
+            msgDiv.innerHTML = `
+                <div class="avatar ai"><span class="material-icons-round">smart_toy</span></div>
+                <div class="bubble">
+                    <div style="display:flex;gap:4px">
+                        <div style="width:8px;height:8px;background:#888;border-radius:50%"></div>
+                        <div style="width:8px;height:8px;background:#888;border-radius:50%"></div>
+                        <div style="width:8px;height:8px;background:#888;border-radius:50%"></div>
+                    </div>
+                </div>`;
+            chatOutput.appendChild(msgDiv);
+            chatOutput.scrollTop = chatOutput.scrollHeight;
+        }
+
+        function addHistory(text) {
+            if (historyList.children[0] && historyList.children[0].innerText === 'Belum ada percakapan') historyList.innerHTML = '';
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            item.textContent = text;
+            item.onclick = () => { userInput.value = text; userInput.focus(); };
+            historyList.insertBefore(item, historyList.firstChild);
+        }
+
+        function setInput(t) { userInput.value = t; userInput.focus(); }
+        function handleEnter(e) { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }}
+        function clearHistory() {
+            if(confirm("Hapus chat?")) {
+                chatOutput.innerHTML = '';
+                historyList.innerHTML = '<div class="history-item" style="color:#999;font-style:italic">Belum ada percakapan</div>';
+            }
+        }
+        
+        // Tutup modal jika klik di luar kotak putih
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettings();
+        });
+
+    </script>
+</body>
+</html>
